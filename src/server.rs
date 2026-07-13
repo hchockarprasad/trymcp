@@ -1,7 +1,6 @@
 use mongodb::bson::Document;
 use rmcp::{
-    ErrorData as McpError, RoleServer, ServerHandler, ServiceExt, model::*, object,
-    service::RequestContext, transport::stdio,
+    ErrorData as McpError, RoleServer, ServerHandler, model::*, object, service::RequestContext,
 };
 
 pub struct MyServer {
