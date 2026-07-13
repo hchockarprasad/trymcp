@@ -1,0 +1,9 @@
+[package]
+name = "trymcp"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.103"
+rmcp = {  version = "2.2.0", features = ["transport-io"]}
+tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread"] }
