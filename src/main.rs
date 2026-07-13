@@ -1,6 +1,15 @@
 mod server;
 
-use rmcp::{ServiceExt, transport::stdio};
+use std::{net::SocketAddr, sync::Arc};
+
+use axum::{Router, routing::any};
+use rmcp::{
+    ServiceExt,
+    transport::{
+        StreamableHttpServerConfig, StreamableHttpService, stdio,
+        streamable_http_server::session::local::LocalSessionManager,
+    },
+};
 use server::MyServer;
 use tracing_subscriber::EnvFilter;
 
@@ -22,8 +31,26 @@ async fn main() -> anyhow::Result<()> {
     let mongo = mongodb::Client::with_uri_str("mongodb://localhost:27017")
         .await
         .unwrap();
-    let server = MyServer { mongo };
-    let service = server.serve(stdio()).await?;
-    service.waiting().await?;
+
+    let config = StreamableHttpServerConfig::default().disable_allowed_hosts();
+
+    let service = StreamableHttpService::new(
+        move || {
+            Ok(MyServer {
+                mongo: mongo.clone(),
+            })
+        },
+        LocalSessionManager::default().into(),
+        config,
+    );
+
+    let app = Router::new().nest_service("/mcp", service);
+
+    let addr = SocketAddr::from(([127, 0, 0, 1], 3000));
+
+    println!("Listening on http://{addr}/mcp");
+
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
     Ok(())
 }
